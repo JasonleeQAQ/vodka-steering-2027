@@ -2,7 +2,31 @@ name: Windows smooth steering
 on: [push, workflow_dispatch]
 permissions: {}
 jobs:
+  publish-verified:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish verified v0.7.7-pr2027.1'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Verify the original artifact, publish and check anonymous access
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          file=VODKA-0.7.7-PR2027-x64.zip
+          tag=v0.7.7-pr2027.1
+          gh api "repos/$GH_REPO/actions/artifacts/17225919797/zip" > "$file"
+          echo "a860492ad81e41658ce9f4f666d8eec1eb524a07acca6c825e2c17de26abbcf3  $file" > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          unzip -tq "$file"
+          unzip -p "$file" package/vodka.exe | sha256sum | grep -i 9775AAC772E64A74BDDA216473119DE0C262F6260A2E1992EF9FC4265C569785
+          gh release create "$tag" "$file" SHA256SUMS.txt --target 4d8b15c004b8767363a8baece681d6c1497e0177 --title "VODKA 0.7.7 + Smooth Steering PR 2027 (Windows x64)" --notes '非官方补丁，基于 skuza-oss/vodka v0.7.7 和 sizzlins 的 https://github.com/skuza-oss/vodka/pull/2027 。下载 VODKA-0.7.7-PR2027-x64.zip，备份原版，替换 package/vodka.exe，保留原版 0.7.7 启动器和着色器。在 bindings.ini 中 KeyboardDriving=1 下方添加 SmoothSteering=180，设为 0 关闭。10 项转向测试通过，未实机验证。对应源码在包内 source.zip。'
+          curl -fsSL --retry 4 --retry-all-errors "https://github.com/$GH_REPO/releases/download/$tag/$file" -o "$file"
+          sha256sum -c SHA256SUMS.txt
   build:
+    if: github.event_name == 'workflow_dispatch' || github.event.head_commit.message != 'Publish verified v0.7.7-pr2027.1'
     runs-on: windows-2022
     timeout-minutes: 90
     steps:
