@@ -32,8 +32,7 @@ jobs:
           $out='target/x86_64-pc-windows-msvc/release'
           New-Item -Type Directory ../package
           Copy-Item "$out/vodka.exe" ../package/
-          Copy-Item "$out/shader-replace" ../package/ -Recurse
-          if (!(Get-ChildItem ../package/shader-replace -File -Recurse)) { throw 'No shaders' }
+          'Use with VODKA v0.7.7 launcher and original shader-replace. Back up vodka.exe. Set KeyboardDriving=1 and SmoothSteering=180 next to it in bindings.ini. 0 disables smoothing.' | Set-Content ../package/INSTALL.txt
           Copy-Item LICENSE* ../package/
           Get-FileHash ../package/vodka.exe | Format-List
           cargo test --release --locked -p larp-hle --lib --target x86_64-pc-windows-msvc smooth_steering
