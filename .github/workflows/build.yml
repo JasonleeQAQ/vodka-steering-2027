@@ -22,7 +22,7 @@ jobs:
           sha256sum -c SHA256SUMS.txt
           unzip -tq "$file"
           unzip -p "$file" package/vodka.exe | sha256sum | grep -i 9775AAC772E64A74BDDA216473119DE0C262F6260A2E1992EF9FC4265C569785
-          gh release create "$tag" "$file" SHA256SUMS.txt --target 4d8b15c004b8767363a8baece681d6c1497e0177 --title "VODKA 0.7.7 + Smooth Steering PR 2027 (Windows x64)" --notes '非官方补丁，基于 skuza-oss/vodka v0.7.7 和 sizzlins 的 https://github.com/skuza-oss/vodka/pull/2027 。下载 VODKA-0.7.7-PR2027-x64.zip，备份原版，替换 package/vodka.exe，保留原版 0.7.7 启动器和着色器。在 bindings.ini 中 KeyboardDriving=1 下方添加 SmoothSteering=180，设为 0 关闭。10 项转向测试通过，未实机验证。对应源码在包内 source.zip。'
+          gh release create "$tag" "$file" SHA256SUMS.txt --target "$GITHUB_SHA" --title "VODKA 0.7.7 + Smooth Steering PR 2027 (Windows x64)" --notes '非官方补丁，基于 skuza-oss/vodka v0.7.7 和 sizzlins 的 https://github.com/skuza-oss/vodka/pull/2027 。下载 VODKA-0.7.7-PR2027-x64.zip，备份原版，替换 package/vodka.exe，保留原版 0.7.7 启动器和着色器。在 bindings.ini 中 KeyboardDriving=1 下方添加 SmoothSteering=180，设为 0 关闭。10 项转向测试通过，未实机验证。对应源码在包内 source.zip。'
           curl -fsSL --retry 4 --retry-all-errors "https://github.com/$GH_REPO/releases/download/$tag/$file" -o "$file"
           sha256sum -c SHA256SUMS.txt
   build:
