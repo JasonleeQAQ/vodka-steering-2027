@@ -1,0 +1,48 @@
+name: Windows smooth steering
+on: [push, workflow_dispatch]
+permissions: {}
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - name: Fetch VODKA v0.7.7 and apply reviewed PR 2027
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none --single-branch --branch v0.7.7 https://github.com/skuza-oss/vodka.git src
+          cd src
+          git fetch origin refs/pull/2027/head
+          test "$(git rev-parse FETCH_HEAD)" = 53dcb153ef01ba2b1061da5eb79c89709fe19938
+          git diff "$(git merge-base HEAD FETCH_HEAD)" FETCH_HEAD > ../2027.patch
+          git apply --3way ../2027.patch
+          git diff --cached --stat
+          git grep -q SmoothSteering -- crates/larp-hle/src/modules/gameinput/mnk.rs
+          git add -u
+          git archive -o ../source.zip "$(git write-tree)"
+      - name: Build runtime and verify steering tests
+        working-directory: src
+        shell: pwsh
+        run: |
+          $env:DXC = (Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\dxc.exe' | Sort-Object FullName -Descending | Select-Object -First 1).FullName
+          if (!$env:DXC) { throw 'DXC missing' }
+          $env:RUSTFLAGS = '-C target-cpu=x86-64-v3'
+          cargo build --release --locked -p larp --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE) { throw 'Build failed' }
+          $out='target/x86_64-pc-windows-msvc/release'
+          New-Item -Type Directory ../package
+          Copy-Item "$out/vodka.exe" ../package/
+          Copy-Item "$out/shader-replace" ../package/ -Recurse
+          if (!(Get-ChildItem ../package/shader-replace -File -Recurse)) { throw 'No shaders' }
+          Copy-Item LICENSE* ../package/
+          Get-FileHash ../package/vodka.exe | Format-List
+          cargo test --release --locked -p larp-hle --lib --target x86_64-pc-windows-msvc smooth_steering
+          if ($LASTEXITCODE) { throw 'Tests failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VODKA-0.7.7-PR2027-x64
+          path: |
+            package/
+            2027.patch
+            source.zip
+          if-no-files-found: error
